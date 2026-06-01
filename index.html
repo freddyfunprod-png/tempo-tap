@@ -147,6 +147,7 @@
   }
   .sig{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 8px;}
   .sig .stepper{display:flex;flex-direction:column;align-items:center;gap:2px}
+  .sig .stepper.sep{margin-left:10px;padding-left:12px;border-left:1px solid var(--line);}
   .sig .num{
     font-family: ui-sans-serif, system-ui, sans-serif;font-size:20px;font-weight:500;
     color:var(--ink);font-variant-numeric:tabular-nums;min-width:30px;text-align:center;line-height:1;
@@ -217,6 +218,12 @@
         <button id="denDn" aria-label="figura menor">▼</button>
         <div class="caption">figura</div>
       </div>
+      <div class="stepper sep">
+        <button id="accUp" aria-label="acento cada más golpes">▲</button>
+        <div class="num" id="accEl">4</div>
+        <button id="accDn" aria-label="acento cada menos golpes">▼</button>
+        <div class="caption">acento c/</div>
+      </div>
     </div>
     <button class="btn primary" id="play">Play</button>
     <button class="btn on" id="sound">Sonido</button>
@@ -233,9 +240,10 @@
 
   const MAX_TAPS=16, TIMEOUT_MS=2500, DENS=[2,4,8,16];
   let times=[], lastTs=0;
-  let num=4, denIdx=1;
+  let num=4, denIdx=1, accentEvery=4;
   let beat=0, bar=0;
   let bpm=0;
+  const isAccent = b => ((b-1) % accentEvery) === 0;
 
   // ---- audio / metronomo ----
   let audioCtx=null, soundOn=true, playing=false;
@@ -267,7 +275,7 @@
 
   function scheduler(){
     while(nextNoteTime < audioCtx.currentTime + SCHEDULE_AHEAD){
-      const accent = playBeat===1;
+      const accent = isAccent(playBeat);
       click(nextNoteTime, accent);
       queue.push({beat:playBeat, time:nextNoteTime, accent});
       nextNoteTime += beatSec();
@@ -323,7 +331,7 @@
     beatsEl.innerHTML='';
     for(let i=1;i<=num;i++){
       const el=document.createElement('i');
-      if(i===1) el.classList.add('down');
+      if(isAccent(i)) el.classList.add('down');
       if(i===beat) el.classList.add('on');
       beatsEl.appendChild(el);
     }
@@ -367,7 +375,7 @@
 
     beatNo.textContent=beat; barNo.textContent=bar;
     if(hint) hint.style.opacity=0;
-    pulse(beat===1); renderBeats(); calcBpm(); fireFlash(beat===1);
+    pulse(isAccent(beat)); renderBeats(); calcBpm(); fireFlash(isAccent(beat));
 
     // tras dejar de tapear, arranca solo (tipo play)
     if(times.length>=2){
@@ -384,6 +392,7 @@
 
   function setNum(v){ num=Math.max(1,Math.min(12,v)); numEl.textContent=num; if(beat>num) beat=num; renderBeats(); }
   function setDen(i){ denIdx=Math.max(0,Math.min(DENS.length-1,i)); denEl.textContent=DENS[denIdx]; }
+  function setAcc(v){ accentEvery=Math.max(1,Math.min(12,v)); $('accEl').textContent=accentEvery; renderBeats(); }
 
   // ---- eventos ----
   tap.addEventListener('pointerdown', e=>{ e.preventDefault(); doTap(); });
@@ -391,6 +400,8 @@
   $('numDn').addEventListener('click', e=>{e.stopPropagation();setNum(num-1);});
   $('denUp').addEventListener('click', e=>{e.stopPropagation();setDen(denIdx+1);});
   $('denDn').addEventListener('click', e=>{e.stopPropagation();setDen(denIdx-1);});
+  $('accUp').addEventListener('click', e=>{e.stopPropagation();setAcc(accentEvery+1);});
+  $('accDn').addEventListener('click', e=>{e.stopPropagation();setAcc(accentEvery-1);});
   $('reset').addEventListener('click', e=>{e.stopPropagation();reset();});
 
   playBtn.addEventListener('click', e=>{
