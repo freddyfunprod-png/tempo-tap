@@ -63,9 +63,12 @@
     opacity:0;transition:opacity .3s ease;
     background:radial-gradient(circle at 50% 46%, rgba(217,119,87,.32), rgba(217,119,87,.05) 72%);
   }
-  .screenflash.lit{opacity:.85;transition:opacity .04s ease;}
+  .screenflash{
+    background:radial-gradient(circle at 50% 46%, rgba(217,119,87,.52), rgba(217,119,87,.12) 76%);
+  }
+  .screenflash.lit{opacity:.95;transition:opacity .04s ease;}
   .screenflash.accent{
-    background:radial-gradient(circle at 50% 46%, rgba(217,119,87,.85), rgba(217,119,87,.22) 78%);
+    background:radial-gradient(circle at 50% 46%, rgba(217,119,87,1), rgba(217,119,87,.42) 82%);
   }
   .screenflash.accent.lit{opacity:1;}
 
@@ -85,7 +88,26 @@
   }
 
   /* bloques de tiempo grandes — se encienden en secuencia, legibles a distancia */
-  .beats{margin-top:30px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:min(94vw,560px);}
+  /* campo para escribir BPM exacto */
+  .setbpm{
+    margin-top:16px;display:flex;align-items:center;gap:8px;
+    border:1px solid var(--line);border-radius:999px;padding:5px 8px;
+  }
+  .setbpm input{
+    width:74px;background:transparent;border:none;outline:none;color:var(--ink);
+    font-family: ui-sans-serif, system-ui, sans-serif;font-size:16px;font-weight:500;
+    text-align:center;font-variant-numeric:tabular-nums;letter-spacing:.04em;
+  }
+  .setbpm input::placeholder{color:var(--ink-dim);font-size:12px;letter-spacing:.16em;text-transform:uppercase;}
+  .setbpm button{
+    appearance:none;border:none;background:transparent;color:var(--ink-dim);
+    font-size:20px;line-height:1;width:30px;height:30px;border-radius:50%;cursor:pointer;
+    transition:all .12s ease;
+  }
+  .setbpm button:hover{color:var(--accent);background:rgba(217,119,87,.1)}
+  .setbpm button:active{transform:scale(.94)}
+
+  .beats{margin-top:30px;display:flex;gap:clamp(14px,5vw,30px);flex-wrap:wrap;justify-content:center;max-width:min(96vw,620px);}
   .beats i{
     width:clamp(30px,10vw,58px);
     height:clamp(46px,15vw,90px);
@@ -164,6 +186,12 @@
     <div class="bpm" id="bpm">—</div>
     <div class="unit">beats per minute</div>
 
+    <div class="setbpm" id="setbpm">
+      <button id="bpmDn" aria-label="bajar BPM">−</button>
+      <input id="bpmInput" type="text" inputmode="decimal" maxlength="5" placeholder="escribir" aria-label="escribir BPM" />
+      <button id="bpmUp" aria-label="subir BPM">+</button>
+    </div>
+
     <div class="beats" id="beats"></div>
 
     <div class="meta">
@@ -200,7 +228,8 @@
   const $ = id => document.getElementById(id);
   const tap=$('tap'), bpmEl=$('bpm'), dot=$('dot'), hint=$('hint'), flash=$('screenflash'),
         beatsEl=$('beats'), beatNo=$('beatNo'), barNo=$('barNo'),
-        numEl=$('numEl'), denEl=$('denEl'), playBtn=$('play'), soundBtn=$('sound');
+        numEl=$('numEl'), denEl=$('denEl'), playBtn=$('play'), soundBtn=$('sound'),
+        bpmInput=$('bpmInput');
 
   const MAX_TAPS=16, TIMEOUT_MS=2500, DENS=[2,4,8,16];
   let times=[], lastTs=0;
@@ -273,7 +302,7 @@
   function startPlay(){
     ensureAudio();
     if(!audioCtx) return;
-    if(!bpm){ bpm=120; bpmEl.textContent='120.0'; }
+    if(!bpm){ bpm=120; showBpm(); }
     playing=true; playBtn.textContent='Pause';
     // continuar desde el proximo tiempo del compas
     playBeat = (beat===0) ? 1 : (beat>=num ? 1 : beat+1);
@@ -303,12 +332,23 @@
     dot.classList.toggle('accent', isDown);
     dot.classList.remove('beat'); void dot.offsetWidth; dot.classList.add('beat');
   }
+  function showBpm(){
+    bpmEl.textContent = bpm ? bpm.toFixed(1) : '—';
+    if(document.activeElement!==bpmInput) bpmInput.value = bpm ? String(Math.round(bpm)) : '';
+  }
   function calcBpm(){
-    if(times.length<2){ bpm=0; bpmEl.textContent='—'; return; }
+    if(times.length<2){ bpm=0; showBpm(); return; }
     let sum=0;
     for(let i=1;i<times.length;i++) sum+=times[i]-times[i-1];
     bpm=60000/(sum/(times.length-1));
-    bpmEl.textContent=bpm.toFixed(1);
+    showBpm();
+  }
+  // BPM manual (escrito o con +/-)
+  function setBpm(v){
+    if(isNaN(v)) return;
+    bpm=Math.max(20,Math.min(400,v));
+    times=[];                 // el valor manual reemplaza la medicion por tap
+    showBpm();
   }
 
   function doTap(){
@@ -338,7 +378,7 @@
   function reset(){
     clearTimeout(autoTimer); stopPlay();
     times=[]; lastTs=0; beat=0; bar=0; bpm=0;
-    bpmEl.textContent='—'; beatNo.textContent='—'; barNo.textContent='—';
+    showBpm(); beatNo.textContent='—'; barNo.textContent='—';
     if(hint) hint.style.opacity=.7; renderBeats();
   }
 
@@ -367,6 +407,20 @@
   });
 
   document.querySelector('footer').addEventListener('pointerdown', e=>e.stopPropagation());
+
+  // campo de BPM manual — no debe disparar tap
+  $('setbpm').addEventListener('pointerdown', e=>e.stopPropagation());
+  bpmInput.addEventListener('input', ()=>{
+    const v=parseFloat(bpmInput.value.replace(',','.'));
+    if(!isNaN(v)){ bpm=Math.max(20,Math.min(400,v)); times=[]; bpmEl.textContent=bpm.toFixed(1); }
+  });
+  bpmInput.addEventListener('keydown', e=>{
+    e.stopPropagation();
+    if(e.code==='Enter'){ bpmInput.blur(); }
+  });
+  bpmInput.addEventListener('blur', showBpm);
+  $('bpmUp').addEventListener('click', e=>{ e.stopPropagation(); setBpm(Math.round(bpm||120)+1); });
+  $('bpmDn').addEventListener('click', e=>{ e.stopPropagation(); setBpm(Math.round(bpm||120)-1); });
 
   document.addEventListener('keydown', e=>{
     if(e.code==='Space'){ e.preventDefault(); doTap(); }
