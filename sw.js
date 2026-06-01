@@ -1,6 +1,6 @@
 // Service worker — cache-first para que el app funcione offline.
 // Subi el numero de version cuando cambies archivos para forzar actualizacion.
-const CACHE = "tempo-tap-v1";
+const CACHE = "tempo-tap-v2";
 const ASSETS = [
   "./",
   "./index.html",
