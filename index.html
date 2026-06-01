@@ -57,23 +57,26 @@
   }
   main:active .bpm{transform:scale(.985)}
 
-  /* luz que prende y apaga en cada tiempo */
-  .flash{
-    position:absolute;inset:0;pointer-events:none;
-    background:radial-gradient(circle at 50% 44%, rgba(217,119,87,.22), transparent 58%);
-    opacity:0;transition:opacity .28s ease;z-index:0;
+  /* luz de pantalla completa que prende y apaga en cada tiempo */
+  .screenflash{
+    position:fixed;inset:0;pointer-events:none;z-index:0;
+    opacity:0;transition:opacity .3s ease;
+    background:radial-gradient(circle at 50% 46%, rgba(217,119,87,.32), rgba(217,119,87,.05) 72%);
   }
-  .flash.lit{opacity:1;transition:opacity .03s ease;}
-  .flash.accent{background:radial-gradient(circle at 50% 44%, rgba(217,119,87,.46), transparent 62%);}
+  .screenflash.lit{opacity:.85;transition:opacity .04s ease;}
+  .screenflash.accent{
+    background:radial-gradient(circle at 50% 46%, rgba(217,119,87,.85), rgba(217,119,87,.22) 78%);
+  }
+  .screenflash.accent.lit{opacity:1;}
 
-  main > *:not(.flash){position:relative;z-index:1;}
+  main > *{position:relative;z-index:1;}
 
   .label{
     font-family: ui-sans-serif, system-ui, sans-serif;
     font-size:12px;letter-spacing:.32em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:14px;
   }
   .bpm{
-    font-weight:400;font-size: clamp(96px, 28vw, 210px);line-height:.95;
+    font-weight:400;font-size: clamp(72px, 22vw, 168px);line-height:.95;
     letter-spacing:-0.04em;transition:transform .12s ease;font-variant-numeric: tabular-nums;
   }
   .unit{
@@ -81,15 +84,25 @@
     font-size:13px;letter-spacing:.32em;text-transform:uppercase;color:var(--ink-dim);
   }
 
-  .beats{margin-top:30px;display:flex;gap:13px;flex-wrap:wrap;justify-content:center;max-width:340px;}
+  /* bloques de tiempo grandes — se encienden en secuencia, legibles a distancia */
+  .beats{margin-top:30px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:min(94vw,560px);}
   .beats i{
-    width:13px;height:13px;border-radius:50%;border:1.5px solid var(--ink-dim);
-    opacity:.45;transition:all .1s ease;
+    width:clamp(30px,10vw,58px);
+    height:clamp(46px,15vw,90px);
+    border-radius:12px;
+    border:2px solid rgba(245,239,228,.16);
+    background:rgba(245,239,228,.03);
+    opacity:.5;transition:all .07s ease;
   }
-  .beats i.down{width:16px;height:16px}
+  .beats i.down{border-color:rgba(217,119,87,.45);}
   .beats i.on{
-    background:var(--accent);border-color:var(--accent);opacity:1;transform:scale(1.15);
-    box-shadow:0 0 18px rgba(217,119,87,.5);
+    opacity:1;background:var(--accent);border-color:var(--accent);
+    transform:translateY(-4px) scale(1.05);
+    box-shadow:0 0 42px rgba(217,119,87,.7), 0 0 84px rgba(217,119,87,.34);
+  }
+  .beats i.on.down{
+    box-shadow:0 0 58px rgba(217,119,87,.95), 0 0 120px rgba(217,119,87,.55);
+    transform:translateY(-6px) scale(1.09);
   }
 
   .meta{
@@ -140,13 +153,13 @@
 </style>
 </head>
 <body>
+  <div class="screenflash" id="screenflash"></div>
   <header>
     <div>Tap Tempo</div>
     <div class="dot" id="dot"></div>
   </header>
 
   <main id="tap" role="button" aria-label="Tap para marcar tempo">
-    <div class="flash" id="flash"></div>
     <div class="label">BPM</div>
     <div class="bpm" id="bpm">—</div>
     <div class="unit">beats per minute</div>
@@ -185,7 +198,7 @@
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  const tap=$('tap'), bpmEl=$('bpm'), dot=$('dot'), hint=$('hint'), flash=$('flash'),
+  const tap=$('tap'), bpmEl=$('bpm'), dot=$('dot'), hint=$('hint'), flash=$('screenflash'),
         beatsEl=$('beats'), beatNo=$('beatNo'), barNo=$('barNo'),
         numEl=$('numEl'), denEl=$('denEl'), playBtn=$('play'), soundBtn=$('sound');
 
@@ -243,15 +256,18 @@
     if(playing) requestAnimationFrame(draw);
   }
 
+  function fireFlash(accent){
+    flash.classList.toggle('accent', accent);
+    flash.classList.add('lit');
+    clearTimeout(flash._t);
+    flash._t=setTimeout(()=>flash.classList.remove('lit'), Math.max(80, beatSec()*1000*0.45));
+  }
+
   function showBeat(b, accent){
     if(b===1) bar++;
     beat=b;
     beatNo.textContent=b; barNo.textContent=bar;
-    renderBeats(); pulse(accent);
-    flash.classList.toggle('accent', accent);
-    flash.classList.add('lit');
-    clearTimeout(flash._t);
-    flash._t=setTimeout(()=>flash.classList.remove('lit'), Math.max(60, beatSec()*1000*0.35));
+    renderBeats(); pulse(accent); fireFlash(accent);
   }
 
   function startPlay(){
@@ -311,7 +327,7 @@
 
     beatNo.textContent=beat; barNo.textContent=bar;
     if(hint) hint.style.opacity=0;
-    pulse(beat===1); renderBeats(); calcBpm();
+    pulse(beat===1); renderBeats(); calcBpm(); fireFlash(beat===1);
 
     // tras dejar de tapear, arranca solo (tipo play)
     if(times.length>=2){
