@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
 <meta name="theme-color" content="#1a1814" />
 <title>Tap Tempo</title>
-<meta name="description" content="Calculadora de BPM por tap con contador de tiempos y signatura de compas. Toca el ritmo y obtene el tempo al instante." />
+<meta name="description" content="Calculadora de BPM por tap con metronomo automatico, contador de tiempos y signatura de compas. Marca el ritmo y sigue solo con luz y sonido." />
 
 <!-- PWA -->
 <link rel="manifest" href="manifest.json" />
@@ -34,19 +34,15 @@
     user-select:none;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
-  .sans{font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;}
 
   header{
     padding:22px 24px 0;
     display:flex;align-items:center;justify-content:space-between;
     font-family: ui-sans-serif, system-ui, sans-serif;
     font-size:13px;letter-spacing:.14em;text-transform:uppercase;
-    color:var(--ink-dim);
+    color:var(--ink-dim);position:relative;z-index:2;
   }
-  header .dot{
-    width:8px;height:8px;border-radius:50%;
-    background:var(--ink-dim);
-  }
+  header .dot{width:8px;height:8px;border-radius:50%;background:var(--ink-dim);}
   header .dot.beat{animation: pulse .5s ease-out;}
   header .dot.accent{background:var(--accent);}
   @keyframes pulse{
@@ -57,107 +53,90 @@
   main{
     flex:1;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
-    text-align:center;
-    padding:20px 24px;
-    cursor:pointer;
-    position:relative;
+    text-align:center;padding:20px 24px;cursor:pointer;position:relative;
   }
   main:active .bpm{transform:scale(.985)}
 
+  /* luz que prende y apaga en cada tiempo */
+  .flash{
+    position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(circle at 50% 44%, rgba(217,119,87,.22), transparent 58%);
+    opacity:0;transition:opacity .28s ease;z-index:0;
+  }
+  .flash.lit{opacity:1;transition:opacity .03s ease;}
+  .flash.accent{background:radial-gradient(circle at 50% 44%, rgba(217,119,87,.46), transparent 62%);}
+
+  main > *:not(.flash){position:relative;z-index:1;}
+
   .label{
     font-family: ui-sans-serif, system-ui, sans-serif;
-    font-size:12px;letter-spacing:.32em;text-transform:uppercase;
-    color:var(--ink-dim);
-    margin-bottom:14px;
+    font-size:12px;letter-spacing:.32em;text-transform:uppercase;color:var(--ink-dim);margin-bottom:14px;
   }
   .bpm{
-    font-weight:400;
-    font-size: clamp(96px, 28vw, 210px);
-    line-height:.95;
-    letter-spacing:-0.04em;
-    transition:transform .12s ease;
-    font-variant-numeric: tabular-nums;
+    font-weight:400;font-size: clamp(96px, 28vw, 210px);line-height:.95;
+    letter-spacing:-0.04em;transition:transform .12s ease;font-variant-numeric: tabular-nums;
   }
   .unit{
-    margin-top:6px;
-    font-family: ui-sans-serif, system-ui, sans-serif;
-    font-size:13px;letter-spacing:.32em;text-transform:uppercase;
-    color:var(--ink-dim);
+    margin-top:6px;font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size:13px;letter-spacing:.32em;text-transform:uppercase;color:var(--ink-dim);
   }
 
-  /* dots de tiempo del compas */
-  .beats{
-    margin-top:30px;
-    display:flex;gap:13px;flex-wrap:wrap;justify-content:center;
-    max-width:340px;
-  }
+  .beats{margin-top:30px;display:flex;gap:13px;flex-wrap:wrap;justify-content:center;max-width:340px;}
   .beats i{
-    width:13px;height:13px;border-radius:50%;
-    border:1.5px solid var(--ink-dim);opacity:.45;
-    transition:all .12s ease;
+    width:13px;height:13px;border-radius:50%;border:1.5px solid var(--ink-dim);
+    opacity:.45;transition:all .1s ease;
   }
   .beats i.down{width:16px;height:16px}
   .beats i.on{
-    background:var(--accent);border-color:var(--accent);opacity:1;
-    transform:scale(1.15);
+    background:var(--accent);border-color:var(--accent);opacity:1;transform:scale(1.15);
     box-shadow:0 0 18px rgba(217,119,87,.5);
   }
 
   .meta{
-    margin-top:26px;
-    display:flex;gap:26px;
+    margin-top:26px;display:flex;gap:26px;
     font-family: ui-sans-serif, system-ui, sans-serif;
-    font-size:12px;letter-spacing:.18em;text-transform:uppercase;
-    color:var(--ink-dim);
+    font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-dim);
   }
   .meta b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums;}
 
   .hint{
     position:absolute;bottom:14px;left:50%;transform:translateX(-50%);
     font-family: ui-sans-serif, system-ui, sans-serif;
-    font-size:11px;letter-spacing:.26em;text-transform:uppercase;
-    color:var(--ink-dim);opacity:.7;pointer-events:none;text-align:center;width:90%;
+    font-size:11px;letter-spacing:.24em;text-transform:uppercase;
+    color:var(--ink-dim);opacity:.7;pointer-events:none;text-align:center;width:92%;
   }
 
   footer{
-    padding:0 20px 24px;
-    display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap;
+    padding:0 18px 22px;display:flex;align-items:center;justify-content:center;
+    gap:14px;flex-wrap:wrap;position:relative;z-index:2;
   }
-  /* control de signatura */
-  .sig{
-    display:flex;align-items:center;gap:6px;
-    border:1px solid var(--line);border-radius:999px;
-    padding:6px 8px;
-  }
+  .sig{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:6px 8px;}
   .sig .stepper{display:flex;flex-direction:column;align-items:center;gap:2px}
   .sig .num{
-    font-family: ui-sans-serif, system-ui, sans-serif;
-    font-size:20px;font-weight:500;color:var(--ink);
-    font-variant-numeric:tabular-nums;min-width:30px;text-align:center;
-    line-height:1;
+    font-family: ui-sans-serif, system-ui, sans-serif;font-size:20px;font-weight:500;
+    color:var(--ink);font-variant-numeric:tabular-nums;min-width:30px;text-align:center;line-height:1;
   }
   .sig .slash{color:var(--ink-dim);font-size:22px;margin:0 2px}
   .sig button{
     appearance:none;border:none;background:transparent;color:var(--ink-dim);
-    font-size:13px;line-height:1;cursor:pointer;padding:3px 6px;border-radius:6px;
-    transition:color .12s ease;
+    font-size:13px;line-height:1;cursor:pointer;padding:3px 6px;border-radius:6px;transition:color .12s ease;
   }
-  .sig button:hover{color:var(--accent)}
-  .sig button:active{transform:translateY(1px)}
+  .sig button:hover{color:var(--accent)} .sig button:active{transform:translateY(1px)}
   .sig .caption{
-    font-family: ui-sans-serif, system-ui, sans-serif;
-    font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-dim);
-    margin-top:1px;opacity:.7;
+    font-family: ui-sans-serif, system-ui, sans-serif;font-size:9px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--ink-dim);margin-top:1px;opacity:.7;
   }
 
   .btn{
     appearance:none;border:1px solid var(--line);background:transparent;color:var(--ink-dim);
-    font-family: ui-sans-serif, system-ui, sans-serif;
-    font-size:12px;letter-spacing:.22em;text-transform:uppercase;
-    padding:12px 18px;border-radius:999px;cursor:pointer;transition:all .15s ease;
+    font-family: ui-sans-serif, system-ui, sans-serif;font-size:12px;letter-spacing:.22em;
+    text-transform:uppercase;padding:12px 18px;border-radius:999px;cursor:pointer;transition:all .15s ease;
   }
   .btn:hover{color:var(--ink);border-color:rgba(245,239,228,.22)}
   .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--accent);color:#1a1814;border-color:var(--accent);font-weight:600;min-width:96px;}
+  .btn.primary:hover{filter:brightness(1.07);color:#1a1814}
+  .btn.on{color:var(--accent);border-color:rgba(217,119,87,.45)}
 </style>
 </head>
 <body>
@@ -167,6 +146,7 @@
   </header>
 
   <main id="tap" role="button" aria-label="Tap para marcar tempo">
+    <div class="flash" id="flash"></div>
     <div class="label">BPM</div>
     <div class="bpm" id="bpm">—</div>
     <div class="unit">beats per minute</div>
@@ -178,7 +158,7 @@
       <span>compás <b id="barNo">—</b></span>
     </div>
 
-    <div class="hint" id="hint">Tap o espacio · ↑↓ cambia tiempos</div>
+    <div class="hint" id="hint">Tap o espacio · sigue solo tras marcar</div>
   </main>
 
   <footer>
@@ -197,22 +177,103 @@
         <div class="caption">figura</div>
       </div>
     </div>
+    <button class="btn primary" id="play">Play</button>
+    <button class="btn on" id="sound">Sonido</button>
     <button class="btn" id="reset">Reset</button>
   </footer>
 
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  const tap=$('tap'), bpmEl=$('bpm'), dot=$('dot'), hint=$('hint'),
+  const tap=$('tap'), bpmEl=$('bpm'), dot=$('dot'), hint=$('hint'), flash=$('flash'),
         beatsEl=$('beats'), beatNo=$('beatNo'), barNo=$('barNo'),
-        numEl=$('numEl'), denEl=$('denEl');
+        numEl=$('numEl'), denEl=$('denEl'), playBtn=$('play'), soundBtn=$('sound');
 
-  const MAX_TAPS=16, TIMEOUT_MS=2500;
-  const DENS=[2,4,8,16];
+  const MAX_TAPS=16, TIMEOUT_MS=2500, DENS=[2,4,8,16];
   let times=[], lastTs=0;
-  let num=4, denIdx=1;          // 4/4 por defecto
-  let beat=0, bar=0;            // 0 = sin empezar
+  let num=4, denIdx=1;
+  let beat=0, bar=0;
+  let bpm=0;
 
+  // ---- audio / metronomo ----
+  let audioCtx=null, soundOn=true, playing=false;
+  let schedulerTimer=null, nextNoteTime=0, playBeat=1;
+  let autoTimer=null;
+  const LOOKAHEAD=25, SCHEDULE_AHEAD=0.12;
+  let queue=[];
+
+  function ensureAudio(){
+    if(!audioCtx){
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(AC) audioCtx=new AC();
+    }
+    if(audioCtx && audioCtx.state==='suspended') audioCtx.resume();
+  }
+  function beatSec(){ return 60/(bpm||120); }
+
+  function click(time, accent){
+    if(!soundOn || !audioCtx) return;
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type='square';
+    o.frequency.value=accent?1600:1050;
+    g.gain.setValueAtTime(0.0001,time);
+    g.gain.exponentialRampToValueAtTime(accent?0.5:0.32,time+0.001);
+    g.gain.exponentialRampToValueAtTime(0.0001,time+0.05);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(time); o.stop(time+0.06);
+  }
+
+  function scheduler(){
+    while(nextNoteTime < audioCtx.currentTime + SCHEDULE_AHEAD){
+      const accent = playBeat===1;
+      click(nextNoteTime, accent);
+      queue.push({beat:playBeat, time:nextNoteTime, accent});
+      nextNoteTime += beatSec();
+      playBeat = playBeat>=num ? 1 : playBeat+1;
+    }
+  }
+
+  function draw(){
+    if(audioCtx){
+      while(queue.length && queue[0].time < audioCtx.currentTime){
+        const n=queue.shift();
+        showBeat(n.beat, n.accent);
+      }
+    }
+    if(playing) requestAnimationFrame(draw);
+  }
+
+  function showBeat(b, accent){
+    if(b===1) bar++;
+    beat=b;
+    beatNo.textContent=b; barNo.textContent=bar;
+    renderBeats(); pulse(accent);
+    flash.classList.toggle('accent', accent);
+    flash.classList.add('lit');
+    clearTimeout(flash._t);
+    flash._t=setTimeout(()=>flash.classList.remove('lit'), Math.max(60, beatSec()*1000*0.35));
+  }
+
+  function startPlay(){
+    ensureAudio();
+    if(!audioCtx) return;
+    if(!bpm){ bpm=120; bpmEl.textContent='120.0'; }
+    playing=true; playBtn.textContent='Pause';
+    // continuar desde el proximo tiempo del compas
+    playBeat = (beat===0) ? 1 : (beat>=num ? 1 : beat+1);
+    nextNoteTime = audioCtx.currentTime + 0.08;
+    queue=[];
+    schedulerTimer=setInterval(scheduler, LOOKAHEAD);
+    requestAnimationFrame(draw);
+  }
+
+  function stopPlay(){
+    playing=false; playBtn.textContent='Play';
+    clearInterval(schedulerTimer); schedulerTimer=null;
+    queue=[]; flash.classList.remove('lit');
+  }
+
+  // ---- tap tempo ----
   function renderBeats(){
     beatsEl.innerHTML='';
     for(let i=1;i<=num;i++){
@@ -222,62 +283,78 @@
       beatsEl.appendChild(el);
     }
   }
-
   function pulse(isDown){
     dot.classList.toggle('accent', isDown);
     dot.classList.remove('beat'); void dot.offsetWidth; dot.classList.add('beat');
   }
-
   function calcBpm(){
-    if(times.length<2){ bpmEl.textContent='—'; return; }
+    if(times.length<2){ bpm=0; bpmEl.textContent='—'; return; }
     let sum=0;
     for(let i=1;i<times.length;i++) sum+=times[i]-times[i-1];
-    bpmEl.textContent=(60000/(sum/(times.length-1))).toFixed(1);
+    bpm=60000/(sum/(times.length-1));
+    bpmEl.textContent=bpm.toFixed(1);
   }
 
   function doTap(){
+    ensureAudio();
+    clearTimeout(autoTimer);
+    if(playing) stopPlay();   // tapear = re-marcar tempo
     const now=performance.now();
     if(lastTs && now-lastTs>TIMEOUT_MS){ times=[]; beat=0; bar=0; }
     lastTs=now;
     times.push(now);
     if(times.length>MAX_TAPS) times.shift();
 
-    // avanzar contador de tiempos
     if(beat===0){ beat=1; bar=1; }
     else if(beat>=num){ beat=1; bar++; }
     else beat++;
 
-    beatNo.textContent=beat;
-    barNo.textContent=bar;
+    beatNo.textContent=beat; barNo.textContent=bar;
     if(hint) hint.style.opacity=0;
-    pulse(beat===1);
-    renderBeats();
-    calcBpm();
+    pulse(beat===1); renderBeats(); calcBpm();
+
+    // tras dejar de tapear, arranca solo (tipo play)
+    if(times.length>=2){
+      autoTimer=setTimeout(()=>{ if(!playing) startPlay(); }, beatSec()*1000*1.6);
+    }
   }
 
   function reset(){
-    times=[]; lastTs=0; beat=0; bar=0;
+    clearTimeout(autoTimer); stopPlay();
+    times=[]; lastTs=0; beat=0; bar=0; bpm=0;
     bpmEl.textContent='—'; beatNo.textContent='—'; barNo.textContent='—';
-    if(hint) hint.style.opacity=.7;
-    renderBeats();
+    if(hint) hint.style.opacity=.7; renderBeats();
   }
 
-  function setNum(v){ num=Math.max(1,Math.min(12,v)); numEl.textContent=num;
-    if(beat>num) beat=num; renderBeats(); }
+  function setNum(v){ num=Math.max(1,Math.min(12,v)); numEl.textContent=num; if(beat>num) beat=num; renderBeats(); }
   function setDen(i){ denIdx=Math.max(0,Math.min(DENS.length-1,i)); denEl.textContent=DENS[denIdx]; }
 
-  // eventos
+  // ---- eventos ----
   tap.addEventListener('pointerdown', e=>{ e.preventDefault(); doTap(); });
   $('numUp').addEventListener('click', e=>{e.stopPropagation();setNum(num+1);});
   $('numDn').addEventListener('click', e=>{e.stopPropagation();setNum(num-1);});
   $('denUp').addEventListener('click', e=>{e.stopPropagation();setDen(denIdx+1);});
   $('denDn').addEventListener('click', e=>{e.stopPropagation();setDen(denIdx-1);});
   $('reset').addEventListener('click', e=>{e.stopPropagation();reset();});
-  // que los botones del footer no disparen tap
+
+  playBtn.addEventListener('click', e=>{
+    e.stopPropagation();
+    clearTimeout(autoTimer);
+    if(playing) stopPlay(); else startPlay();
+  });
+  soundBtn.addEventListener('click', e=>{
+    e.stopPropagation();
+    soundOn=!soundOn;
+    soundBtn.textContent = soundOn ? 'Sonido' : 'Mudo';
+    soundBtn.classList.toggle('on', soundOn);
+    if(soundOn) ensureAudio();
+  });
+
   document.querySelector('footer').addEventListener('pointerdown', e=>e.stopPropagation());
 
   document.addEventListener('keydown', e=>{
     if(e.code==='Space'){ e.preventDefault(); doTap(); }
+    else if(e.code==='Enter'){ e.preventDefault(); clearTimeout(autoTimer); playing?stopPlay():startPlay(); }
     else if(e.code==='Escape') reset();
     else if(e.code==='ArrowUp'){ e.preventDefault(); setNum(num+1); }
     else if(e.code==='ArrowDown'){ e.preventDefault(); setNum(num-1); }
